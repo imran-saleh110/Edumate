@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { Check, Copy, Download, Upload } from 'lucide-react-native';
+import { Check, Copy, Upload } from 'lucide-react-native';
 import * as React from 'react';
 import { View } from 'react-native';
 
@@ -10,29 +10,19 @@ import { ROUTINE_AI_PROMPT } from '@/lib/routineFormat';
 import { triggerLightHaptic } from '@/services/haptics';
 
 interface RoutineImportExportProps {
-  onImport?: () => void;
-  onExport?: () => void;
-  importError?: string | null;
+  onImport: () => void;
 }
 
-/** Routine import/export actions and AI prompt copy button inside Routine Settings. */
-export function RoutineImportExport({
-  onImport,
-  onExport,
-  importError,
-}: RoutineImportExportProps) {
+/** Routine import action and AI prompt copy button inside Routine Settings. */
+export function RoutineImportExport({ onImport }: RoutineImportExportProps) {
   const [promptCopied, setPromptCopied] = React.useState(false);
 
   return (
     <View className="gap-2">
       <View className="flex-row gap-2">
-        <Button variant="outline" size="sm" className="flex-1" onPress={onImport ?? (() => {})}>
+        <Button variant="outline" size="sm" className="flex-1" onPress={onImport}>
           <Icon as={Upload} size={14} className="text-foreground" />
           <Text>Import Routine</Text>
-        </Button>
-        <Button variant="outline" size="sm" className="flex-1" onPress={onExport ?? (() => {})}>
-          <Icon as={Download} size={14} className="text-foreground" />
-          <Text>Export Routine</Text>
         </Button>
       </View>
       <Button
@@ -49,10 +39,9 @@ export function RoutineImportExport({
         <Text>{promptCopied ? 'Prompt Copied' : 'Copy AI Prompt'}</Text>
       </Button>
       <Text variant="muted" className="text-xs">
-        Paste this prompt with a photo of your routine into an AI chat to generate a .routine file
-        you can import here.
+        Paste this prompt with a photo of your routine into an AI chat, then paste the generated
+        text into Import Routine.
       </Text>
-      {importError ? <Text className="text-xs text-destructive">{importError}</Text> : null}
     </View>
   );
 }

@@ -4,7 +4,6 @@ import {
   computeFixedWindowSlotCount,
   entriesOverlap,
   findOutOfBoundsEntryIds,
-  formatCourseTitleInitials,
   parseActiveDays,
   resolveCourseSpanSlots,
 } from '@/lib/routine';
@@ -20,9 +19,9 @@ describe('routine helpers', () => {
   it('builds back-to-back slot times from startTime and duration', () => {
     const slots = buildRoutineSlots('08:00', 3, 50);
     expect(slots).toEqual([
-      { index: 0, startTime: '08:00', endTime: '08:50', label: '08:00' },
-      { index: 1, startTime: '08:50', endTime: '09:40', label: '08:50' },
-      { index: 2, startTime: '09:40', endTime: '10:30', label: '09:40' },
+      { index: 0, startTime: '08:00', endTime: '08:50' },
+      { index: 1, startTime: '08:50', endTime: '09:40' },
+      { index: 2, startTime: '09:40', endTime: '10:30' },
     ]);
   });
 
@@ -89,13 +88,6 @@ describe('routine helpers', () => {
     expect(resolveCourseSpanSlots('lab', 3, 11, 12)).toBe(1);
   });
 
-  it('extracts capitalized word initials for course titles', () => {
-    expect(formatCourseTitleInitials('Data Structures and Algorithms')).toBe('DSA');
-    expect(formatCourseTitleInitials('Object Oriented Programming')).toBe('OOP');
-    expect(formatCourseTitleInitials('discrete math')).toBe('discrete math');
-    expect(formatCourseTitleInitials('   ')).toBe('');
-  });
-
   it('parses a .routine file with settings, multi-slot labs, stacked entries, and empty rooms', () => {
     const sample = `
 # Routine settings
@@ -130,6 +122,22 @@ Tue | 1+3 | CSE 3104 | Database Lab | lab |
     });
     expect(parsed.entries[3]?.stackOrder).toBe(1);
     expect(parsed.entries[4]?.room).toBe('');
+  });
+
+  it('parses clock time ranges into accurate startSlot and spanSlots', () => {
+    const sample = `
+duration: 50
+lab_slots: 2
+days: Sun, Mon, Tue, Wed, Thu
+
+Tue | 08:50 AM - 10:30 AM | CSE 3104 | Database Lab | lab | 7B08
+Thu | 12:10 PM - 02:40 PM | CSE 3110 | Digital System Design Lab | lab | 9A06
+Sun | 03:30 PM - 04:20 PM | HUM 3131 | Environment and Sustainable Computing | theory | 7A06
+`;
+    const parsed = parseRoutineFile(sample);
+    expect(parsed.entries[0]).toMatchObject({ dayOfWeek: 2, startSlot: 1, spanSlots: 2 });
+    expect(parsed.entries[1]).toMatchObject({ dayOfWeek: 4, startSlot: 5, spanSlots: 3 });
+    expect(parsed.entries[2]).toMatchObject({ dayOfWeek: 0, startSlot: 9, spanSlots: 1 });
   });
 
   it('rejects invalid .routine files and out-of-bounds entries', () => {

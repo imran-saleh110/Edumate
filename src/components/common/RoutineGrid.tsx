@@ -3,12 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import type { RoutineEntryWithCourse } from '@/db/repositories/routine';
 import { formatClockTime12 } from '@/lib/dates';
-import {
-  DAY_NAMES_SHORT,
-  entriesOverlap,
-  formatCourseTitleInitials,
-  type RoutineSlot,
-} from '@/lib/routine';
+import { DAY_NAMES_SHORT, entriesOverlap, type RoutineSlot } from '@/lib/routine';
 import { cn } from '@/lib/utils';
 
 const DAY_COL_WIDTH = 52;
@@ -119,7 +114,7 @@ export function RoutineGrid({
               const left = entry.startSlot * slotWidth + 3;
               const width = entry.spanSlots * slotWidth - 6;
               const primaryLabel = showCourseTitle
-                ? formatCourseTitleInitials(entry.courseName)
+                ? entry.courseName
                 : entry.courseCode?.trim() || entry.courseName;
               const secondaryLabel = showCourseTitle
                 ? entry.room

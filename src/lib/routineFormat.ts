@@ -1,3 +1,4 @@
+import { parseHHMMToMinutes } from '@/lib/dates';
 import {
   checkEntryPlacement,
   computeFixedWindowSlotCount,
@@ -27,6 +28,49 @@ export interface ParsedRoutine {
   viewMode: 'vertical' | 'horizontal';
   showCourseTitle: boolean;
   entries: ParsedRoutineEntry[];
+}
+
+function parseClockMinutes(token: string): number {
+  const match = /^(\d{1,2}):(\d{2})\s*(am|pm)?$/i.exec(token.trim());
+  if (!match) throw new Error(`Invalid time "${token}".`);
+  let hours = Number.parseInt(match[1] ?? '', 10);
+  const minutes = Number.parseInt(match[2] ?? '', 10);
+  const meridiem = match[3]?.toLowerCase();
+  if (minutes < 0 || minutes > 59 || hours < 0 || hours > 23) {
+    throw new Error(`Invalid time "${token}".`);
+  }
+  if (meridiem) {
+    if (hours < 1 || hours > 12) throw new Error(`Invalid 12-hour time "${token}".`);
+    if (meridiem === 'am' && hours === 12) hours = 0;
+    else if (meridiem === 'pm' && hours !== 12) hours += 12;
+  }
+  return hours * 60 + minutes;
+}
+
+function parseSlotField(
+  slotStr: string,
+  routineStartTime: string,
+  slotDurationMin: number
+): { startSlot: number; spanSlots: number } {
+  const clean = slotStr.trim();
+  if (clean.includes(':')) {
+    const [startRaw = '', endRaw] = clean.split('-').map((part) => part.trim());
+    const baseMin = parseHHMMToMinutes(routineStartTime);
+    const startMin = parseClockMinutes(startRaw);
+    const startSlot = Math.round((startMin - baseMin) / slotDurationMin);
+    if (!endRaw) return { startSlot, spanSlots: 1 };
+    const endMin = parseClockMinutes(endRaw);
+    const spanSlots = Math.max(1, Math.round((endMin - startMin) / slotDurationMin));
+    return { startSlot, spanSlots };
+  }
+
+  const [startRaw = '', spanRaw = '1'] = clean.split('+');
+  const startSlot = Number.parseInt(startRaw.trim(), 10);
+  const spanSlots = Number.parseInt(spanRaw.trim(), 10);
+  if (!Number.isInteger(startSlot) || !Number.isInteger(spanSlots)) {
+    throw new Error(`Invalid slot "${slotStr}".`);
+  }
+  return { startSlot, spanSlots };
 }
 
 /** Parses a plain-text .routine file into validated routine settings and entries. */
@@ -87,12 +131,7 @@ export function parseRoutineFile(raw: string): ParsedRoutine {
     const dayOfWeek = DAY_NAMES_SHORT.findIndex((n) => n.toLowerCase() === dayStr.toLowerCase());
     if (dayOfWeek < 0) throw new Error(`Invalid day "${dayStr}".`);
 
-    const [startRaw = '', spanRaw = '1'] = slotStr.split('+');
-    const startSlot = Number.parseInt(startRaw.trim(), 10);
-    const spanSlots = Number.parseInt(spanRaw.trim(), 10);
-    if (!Number.isInteger(startSlot) || !Number.isInteger(spanSlots)) {
-      throw new Error(`Invalid slot "${slotStr}" on ${dayStr}.`);
-    }
+    const { startSlot, spanSlots } = parseSlotField(slotStr, ROUTINE_START_TIME, slotDurationMin);
 
     const courseCode = code.trim();
     const courseName = name.trim() || courseCode;
@@ -153,15 +192,14 @@ Use this exact .routine format:
 
 # Settings
 duration: <minutes per slot, e.g. 50>
-lab_slots: <default lab span in slots, e.g. 3>
+lab_slots: 3
 days: <comma-separated active days from Sun, Mon, Tue, Wed, Thu, Fri, Sat>
 view: vertical
 show_title: false
 
-# Entries: Day | StartSlot[+Span] | Code | Title | Type | Room
-# - StartSlot is 0-based from the first column (08:00 AM = 0, next column = 1, etc.)
-# - Add +Span when a class spans multiple columns (e.g. 1+3 for a 3-slot lab starting at slot 1)
-# - Type must be "theory" or "lab" (use "lab" for lab courses or multi-slot lab sessions)
+# Entries: Day | TimeRange | Code | Title | Type | Room
+# - TimeRange: use the exact start and end time from the column header(s) above the cell, e.g. "08:50 AM - 10:30 AM" (for a merged multi-column class, use the first column's start time to the last column's end time)
+# - Type must be "theory" or "lab": use the course table (if present) — theory courses are typically 2.0 or 3.0 credits, while lab courses are typically 0.75 or 1.5 credits (or have "Lab" / lab group tags). Do NOT mark two consecutive theory classes as "lab".
 # - Leave Room blank after the last | if unknown or TBA
 
 Example:
@@ -171,8 +209,8 @@ days: Sun, Mon, Tue, Wed, Thu
 view: vertical
 show_title: false
 
-Sun | 0 | CSE 3101 | Mathematical Analysis for Computer Science | theory | 7A06
-Mon | 3+3 | CSE 3118 | Microprocessors and Microcontrollers Lab | lab | 7B07
+Sun | 01:00 PM - 01:50 PM | CSE 3101 | Mathematical Analysis for Computer Science | theory | 7A06
+Mon | 11:20 AM - 01:00 PM | CSE 3118 | Microprocessors and Microcontrollers Lab | lab | 7B07
 
 Use the course list/table in the image (if present) for the full Course Title.
-Return ONLY the .routine content inside a single code block once I answer my lab group.`;
+Return ONLY the routine text inside a single code block once I answer my lab group.`;

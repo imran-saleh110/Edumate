@@ -21,10 +21,8 @@ interface RoutineSetupFormProps {
   hasSemester: boolean;
   initialSettings?: RoutineSettingsRecord | null;
   existingEntries?: RoutineEntryWithCourse[];
-  submitLabel?: string;
   hideActions?: boolean;
   submitRef?: React.MutableRefObject<(() => void) | null>;
-  onCancel?: () => void;
   onSave: (payload: {
     semesterName?: string;
     slotCount: number;
@@ -41,10 +39,8 @@ export function RoutineSetupForm({
   hasSemester,
   initialSettings,
   existingEntries = [],
-  submitLabel = 'Save routine',
   hideActions = false,
   submitRef,
-  onCancel,
   onSave,
 }: RoutineSetupFormProps) {
   const [semesterName, setSemesterName] = React.useState('');
@@ -217,13 +213,8 @@ export function RoutineSetupForm({
 
       {!hideActions ? (
         <View className="flex-row justify-end gap-2 pt-1">
-          {onCancel ? (
-            <Button variant="ghost" size="sm" onPress={onCancel}>
-              <Text>Cancel</Text>
-            </Button>
-          ) : null}
           <Button size="sm" onPress={handleSubmit}>
-            <Text>{submitLabel}</Text>
+            <Text>Save routine</Text>
           </Button>
         </View>
       ) : null}

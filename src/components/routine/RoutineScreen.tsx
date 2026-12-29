@@ -11,6 +11,7 @@ import { TopBar } from '@/components/layout/TopBar';
 import { StackedEntriesModal } from '@/components/routine/RoutineEntryHelpers';
 import { RoutineEntryModal } from '@/components/routine/RoutineEntryModal';
 import { RoutineImportExport } from '@/components/routine/RoutineImportExport';
+import { RoutineImportModal } from '@/components/routine/RoutineImportModal';
 import { RoutineSetupForm } from '@/components/routine/RoutineSetupForm';
 import { RoutineViewSettings } from '@/components/routine/RoutineViewSettings';
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,6 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import type { RoutineEntryWithCourse } from '@/db/repositories/routine';
 import { useRoutine } from '@/hooks/routine/useRoutine';
-import { pickAndParseRoutineFile } from '@/services/routineFiles';
 
 function goBackOrHome() {
   if (router.canGoBack()) {
@@ -54,7 +54,7 @@ export function RoutineScreen() {
   const showCourseTitle = settings?.showCourseTitle ?? false;
   const [draftViewMode, setDraftViewMode] = React.useState<RoutineViewMode>('vertical');
   const [draftShowCourseTitle, setDraftShowCourseTitle] = React.useState(false);
-  const [importError, setImportError] = React.useState<string | null>(null);
+  const [importModalOpen, setImportModalOpen] = React.useState(false);
   const [landscapeBounds, setLandscapeBounds] = React.useState<{ width: number; height: number } | null>(
     null
   );
@@ -75,7 +75,6 @@ export function RoutineScreen() {
       onPress={() => {
         setDraftViewMode(viewMode);
         setDraftShowCourseTitle(showCourseTitle);
-        setImportError(null);
         setSettingsOpen(true);
       }}>
       <Icon as={SlidersHorizontal} size={14} className="text-foreground" />
@@ -219,20 +218,9 @@ export function RoutineScreen() {
                   title: 'Import & Export',
                   content: (
                     <RoutineImportExport
-                      importError={importError}
                       onImport={() => {
-                        setImportError(null);
-                        void pickAndParseRoutineFile()
-                          .then((parsed) => {
-                            if (!parsed) return;
-                            importRoutine(parsed);
-                            setSettingsOpen(false);
-                          })
-                          .catch((err: unknown) => {
-                            setImportError(
-                              err instanceof Error ? err.message : 'Unable to import routine file.'
-                            );
-                          });
+                        setSettingsOpen(false);
+                        setTimeout(() => setImportModalOpen(true), 80);
                       }}
                     />
                   ),
@@ -251,6 +239,12 @@ export function RoutineScreen() {
           </View>
         ) : null}
       </FormDialog>
+
+      <RoutineImportModal
+        open={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        onImport={importRoutine}
+      />
 
       <RoutineEntryModal
         open={entryModal.open}
