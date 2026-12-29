@@ -159,49 +159,29 @@ export function deleteRoutineEntry(id: number): void {
   db.delete(routineEntries).where(eq(routineEntries.id, id)).run();
 }
 
-/** Replaces a semester's routine settings and entries from a parsed .routine file, creating missing courses. */
+/** Purges a semester's existing routine, then imports settings and entries from a parsed .routine file, creating missing courses. */
 export function importParsedRoutine(semesterId: number, parsed: ParsedRoutine): void {
   const now = nowMs();
   const activeDaysJson = JSON.stringify(parsed.activeDays);
 
   runInTransaction((tx) => {
-    const existingSettings = tx
-      .select()
-      .from(routineSettings)
-      .where(eq(routineSettings.semesterId, semesterId))
-      .get();
-
-    if (existingSettings) {
-      tx.update(routineSettings)
-        .set({
-          slotCount: parsed.slotCount,
-          slotDurationMin: parsed.slotDurationMin,
-          labSpanSlots: parsed.labSpanSlots,
-          startTime: parsed.startTime,
-          activeDays: activeDaysJson,
-          viewMode: parsed.viewMode,
-          showCourseTitle: parsed.showCourseTitle,
-          updatedAt: now,
-        })
-        .where(eq(routineSettings.id, existingSettings.id))
-        .run();
-    } else {
-      tx.insert(routineSettings)
-        .values({
-          semesterId,
-          slotCount: parsed.slotCount,
-          slotDurationMin: parsed.slotDurationMin,
-          labSpanSlots: parsed.labSpanSlots,
-          startTime: parsed.startTime,
-          activeDays: activeDaysJson,
-          viewMode: parsed.viewMode,
-          showCourseTitle: parsed.showCourseTitle,
-          updatedAt: now,
-        })
-        .run();
-    }
-
+    // Purge the existing routine before importing so stale entries/settings never survive.
     tx.delete(routineEntries).where(eq(routineEntries.semesterId, semesterId)).run();
+    tx.delete(routineSettings).where(eq(routineSettings.semesterId, semesterId)).run();
+
+    tx.insert(routineSettings)
+      .values({
+        semesterId,
+        slotCount: parsed.slotCount,
+        slotDurationMin: parsed.slotDurationMin,
+        labSpanSlots: parsed.labSpanSlots,
+        startTime: parsed.startTime,
+        activeDays: activeDaysJson,
+        viewMode: parsed.viewMode,
+        showCourseTitle: parsed.showCourseTitle,
+        updatedAt: now,
+      })
+      .run();
 
     const semesterCourses = tx
       .select()

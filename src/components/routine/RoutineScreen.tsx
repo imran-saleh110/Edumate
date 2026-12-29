@@ -215,7 +215,7 @@ export function RoutineScreen() {
                 },
                 {
                   key: 'routine-import-export',
-                  title: 'Import & Export',
+                  title: 'Import',
                   content: (
                     <RoutineImportExport
                       onImport={() => {

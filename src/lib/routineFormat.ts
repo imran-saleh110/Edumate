@@ -50,7 +50,8 @@ function parseClockMinutes(token: string): number {
 function parseSlotField(
   slotStr: string,
   routineStartTime: string,
-  slotDurationMin: number
+  slotDurationMin: number,
+  oneBasedSlots: boolean
 ): { startSlot: number; spanSlots: number } {
   const clean = slotStr.trim();
   if (clean.includes(':')) {
@@ -65,11 +66,12 @@ function parseSlotField(
   }
 
   const [startRaw = '', spanRaw = '1'] = clean.split('+');
-  const startSlot = Number.parseInt(startRaw.trim(), 10);
+  const parsedStart = Number.parseInt(startRaw.trim(), 10);
   const spanSlots = Number.parseInt(spanRaw.trim(), 10);
-  if (!Number.isInteger(startSlot) || !Number.isInteger(spanSlots)) {
+  if (!Number.isInteger(parsedStart) || !Number.isInteger(spanSlots)) {
     throw new Error(`Invalid slot "${slotStr}".`);
   }
+  const startSlot = oneBasedSlots ? parsedStart - 1 : parsedStart;
   return { startSlot, spanSlots };
 }
 
@@ -126,12 +128,26 @@ export function parseRoutineFile(raw: string): ParsedRoutine {
   const slotCount = computeFixedWindowSlotCount(slotDurationMin);
   const entries: ParsedRoutineEntry[] = [];
 
+  // Legacy numeric slots are 1-based periods (1 = first column) unless the file
+  // explicitly uses 0, which marks the older 0-based convention.
+  const hasZeroSlot = rawEntries.some((parts) => {
+    const slotStr = (parts[1] ?? '').trim();
+    if (slotStr.includes(':')) return false;
+    return Number.parseInt(slotStr.split('+')[0]?.trim() ?? '', 10) === 0;
+  });
+  const oneBasedSlots = !hasZeroSlot;
+
   for (const parts of rawEntries) {
     const [dayStr = '', slotStr = '', code = '', name = '', typeStr = 'theory', room = ''] = parts;
     const dayOfWeek = DAY_NAMES_SHORT.findIndex((n) => n.toLowerCase() === dayStr.toLowerCase());
     if (dayOfWeek < 0) throw new Error(`Invalid day "${dayStr}".`);
 
-    const { startSlot, spanSlots } = parseSlotField(slotStr, ROUTINE_START_TIME, slotDurationMin);
+    const { startSlot, spanSlots } = parseSlotField(
+      slotStr,
+      ROUTINE_START_TIME,
+      slotDurationMin,
+      oneBasedSlots
+    );
 
     const courseCode = code.trim();
     const courseName = name.trim() || courseCode;
@@ -180,37 +196,51 @@ export function parseRoutineFile(raw: string): ParsedRoutine {
 export const ROUTINE_AI_PROMPT = `You are converting a university class routine image into a .routine file for the Edumate app.
 
 Before generating the file:
-1. Inspect the routine image and list all individual lab groups you find in the schedule or course table (e.g., A1, A2, B1, B2, etc. — do NOT assume B1/B2 if the image shows different groups).
-2. Present those detected lab group options to me and ask which lab group I belong to.
+1. Inspect the routine image and list every lab group name shown in the grid or course table (e.g., B1, B2, A1 — do NOT assume names that are not in the image).
+2. Ask me which lab group I belong to and wait for my reply.
 
 Once I reply with my lab group:
-- Include all regular theory classes.
-- For group-specific labs, ONLY include labs for my selected group and combined labs that include my group (for example, if two groups share a slot like "G1/G2"). Exclude labs belonging only to other groups.
-- Strip the group tag (such as "(B1)" or "(B1/B2)") from the course code in the output.
+- Transcribe the timetable row by row and time column by time column. Check every non-empty cell; do not skip cells.
+- Include every theory class that applies to me (normally all theory classes).
+- Include EVERY lab cell that belongs to my selected group: both labs labelled with my group (e.g., "(B1)") and combined labs that include my group (e.g., "(B1/B2)"). Exclude labs belonging only to other groups (e.g., "(B2)" when I chose B1).
+- Do not skip a lab just because its code/title does not contain the word "Lab", or because its cell spans multiple columns. Use the course table to identify lab courses (low credit hours such as 0.75/1.5, or "Lab" in the title).
+- Strip the group tag (such as "(B1)" or "(B1/B2)") from the course code, but keep the rest of the code.
+- Output ONE line per timetable cell. If the same course appears in two consecutive separate cells (even with the same code, title, and room), output TWO separate lines with each cell's own start and end time. Never merge them and never drop the duplicate.
+- Only use a multi-slot time range when the image actually has one merged cell spanning multiple columns (for example, a lab block). For a merged cell, use the first column's start time and the last column's end time.
+- Leave Room blank after the last | if the cell has no room or says TBA.
 
 Use this exact .routine format:
 
 # Settings
-duration: <minutes per slot, e.g. 50>
-lab_slots: 3
-days: <comma-separated active days from Sun, Mon, Tue, Wed, Thu, Fri, Sat>
+duration: <minutes per time column from the image headers, e.g. 50>
+lab_slots: <usual lab length in slots, e.g. 2 when a lab spans two 50-minute columns>
+days: <comma-separated active days present in the grid, from Sun, Mon, Tue, Wed, Thu, Fri, Sat>
 view: vertical
 show_title: false
 
 # Entries: Day | TimeRange | Code | Title | Type | Room
-# - TimeRange: use the exact start and end time from the column header(s) above the cell, e.g. "08:50 AM - 10:30 AM" (for a merged multi-column class, use the first column's start time to the last column's end time)
-# - Type must be "theory" or "lab": use the course table (if present) — theory courses are typically 2.0 or 3.0 credits, while lab courses are typically 0.75 or 1.5 credits (or have "Lab" / lab group tags). Do NOT mark two consecutive theory classes as "lab".
-# - Leave Room blank after the last | if unknown or TBA
+# - TimeRange: exact start and end time from the column headers, e.g. "08:50 AM - 10:30 AM"
+# - Code: course code without the group tag, e.g. "CSE 3104"
+# - Title: full course title from the course table
+# - Type: "theory" or "lab" based on the course table (lab courses typically have 0.75/1.5 credits or "Lab" in the title)
+# - Room: room code from the cell, or blank if TBA/unknown
 
 Example:
 duration: 50
-lab_slots: 3
+lab_slots: 2
 days: Sun, Mon, Tue, Wed, Thu
 view: vertical
 show_title: false
 
-Sun | 01:00 PM - 01:50 PM | CSE 3101 | Mathematical Analysis for Computer Science | theory | 7A06
+Sun | 11:20 AM - 01:00 PM | CSE 3100 | Software Development-IV | lab | 7B01
+Sun | 01:50 PM - 02:40 PM | HUM 3115 | Economics and Accounting | theory | 7A06
+Sun | 02:40 PM - 03:30 PM | HUM 3115 | Economics and Accounting | theory | 7A06
 Mon | 11:20 AM - 01:00 PM | CSE 3118 | Microprocessors and Microcontrollers Lab | lab | 7B07
 
-Use the course list/table in the image (if present) for the full Course Title.
+Before returning the answer, verify:
+- Every non-empty cell that applies to my selected lab group has exactly one line.
+- Two consecutive cells for the same course have two separate lines, not one.
+- Every lab for my group (including combined group labs) is included.
+- duration, lab_slots, and days match the image.
+
 Return ONLY the routine text inside a single code block once I answer my lab group.`;
