@@ -1,35 +1,41 @@
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
 
+import type { RoutineViewMode } from '@/components/common/RoutineGrid';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 
-const VIEW_MODES = ['Horizontal', 'Vertical'] as const;
+const VIEW_MODES: { value: RoutineViewMode; label: string }[] = [
+  { value: 'vertical', label: 'Vertical' },
+  { value: 'horizontal', label: 'Horizontal' },
+];
 
 interface RoutineViewSettingsProps {
+  viewMode: RoutineViewMode;
+  onChangeViewMode: (mode: RoutineViewMode) => void;
   showCourseTitle: boolean;
   onToggleShowCourseTitle: (value: boolean) => void;
 }
 
 /** Routine view preferences section (layout orientation and course title visibility). */
 export function RoutineViewSettings({
+  viewMode,
+  onChangeViewMode,
   showCourseTitle,
   onToggleShowCourseTitle,
 }: RoutineViewSettingsProps) {
-  const selectedView = 'Horizontal';
-
   return (
     <View className="gap-3">
       <View className="gap-1.5">
         <Text variant="small">View</Text>
         <View className="flex-row gap-2">
-          {VIEW_MODES.map((mode) => {
-            const selected = selectedView === mode;
+          {VIEW_MODES.map(({ value, label }) => {
+            const selected = viewMode === value;
             return (
               <Pressable
-                key={mode}
-                onPress={() => {}}
+                key={value}
+                onPress={() => onChangeViewMode(value)}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 className={cn(
@@ -41,7 +47,7 @@ export function RoutineViewSettings({
                     'font-medium text-xs',
                     selected ? 'text-primary-foreground' : 'text-muted-foreground'
                   )}>
-                  {mode}
+                  {label}
                 </Text>
               </Pressable>
             );

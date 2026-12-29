@@ -20,6 +20,8 @@ export interface SaveRoutineSettingsInput {
   labSpanSlots?: number;
   startTime: string;
   activeDays: number[];
+  viewMode?: 'vertical' | 'horizontal';
+  showCourseTitle?: boolean;
   pruneEntryIds?: number[];
 }
 
@@ -90,6 +92,8 @@ export function saveRoutineSettings(input: SaveRoutineSettingsInput): void {
           labSpanSlots: input.labSpanSlots ?? existing.labSpanSlots,
           startTime: input.startTime,
           activeDays: activeDaysJson,
+          viewMode: input.viewMode ?? existing.viewMode,
+          showCourseTitle: input.showCourseTitle ?? existing.showCourseTitle,
           updatedAt: now,
         })
         .where(eq(routineSettings.id, existing.id))
@@ -105,6 +109,8 @@ export function saveRoutineSettings(input: SaveRoutineSettingsInput): void {
         labSpanSlots: input.labSpanSlots ?? 3,
         startTime: input.startTime,
         activeDays: activeDaysJson,
+        viewMode: input.viewMode ?? 'vertical',
+        showCourseTitle: input.showCourseTitle ?? false,
         updatedAt: now,
       })
       .run();

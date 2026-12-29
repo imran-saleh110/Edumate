@@ -155,3 +155,15 @@ export function findOutOfBoundsEntryIds(
     )
     .map((entry) => entry.id);
 }
+
+/** Extracts the initials of capitalized words in a course title (e.g. "Data Structures and Algorithms" -> "DSA"). */
+export function formatCourseTitleInitials(title: string): string {
+  const trimmed = title.trim();
+  if (!trimmed) return '';
+  const capitals = trimmed
+    .split(/\s+/)
+    .map((word) => word[0])
+    .filter((ch): ch is string => ch !== undefined && /^[A-Z]$/.test(ch))
+    .join('');
+  return capitals || trimmed;
+}

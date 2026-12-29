@@ -5,7 +5,7 @@ import { ScrollView, View } from 'react-native';
 
 import { FormDialog } from '@/components/common/FormDialog';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
-import { RoutineGrid } from '@/components/common/RoutineGrid';
+import { RoutineGrid, type RoutineViewMode } from '@/components/common/RoutineGrid';
 import { ScreenShell } from '@/components/layout/ScreenShell';
 import { TopBar } from '@/components/layout/TopBar';
 import { StackedEntriesModal } from '@/components/routine/RoutineEntryHelpers';
@@ -47,8 +47,13 @@ export function RoutineScreen() {
   } = useRoutine();
 
   const [settingsOpen, setSettingsOpen] = React.useState(false);
-  const [showCourseTitle, setShowCourseTitle] = React.useState(false);
+  const viewMode: RoutineViewMode = settings?.viewMode ?? 'vertical';
+  const showCourseTitle = settings?.showCourseTitle ?? false;
+  const [draftViewMode, setDraftViewMode] = React.useState<RoutineViewMode>('vertical');
   const [draftShowCourseTitle, setDraftShowCourseTitle] = React.useState(false);
+  const [landscapeBounds, setLandscapeBounds] = React.useState<{ width: number; height: number } | null>(
+    null
+  );
   const setupSubmitRef = React.useRef<(() => void) | null>(null);
   const [entryModal, setEntryModal] = React.useState<{
     open: boolean;
@@ -64,6 +69,7 @@ export function RoutineScreen() {
       size="sm"
       className="h-8 px-2"
       onPress={() => {
+        setDraftViewMode(viewMode);
         setDraftShowCourseTitle(showCourseTitle);
         setSettingsOpen(true);
       }}>
@@ -110,6 +116,39 @@ export function RoutineScreen() {
             </CardContent>
           </Card>
         </ScrollView>
+      ) : viewMode === 'horizontal' ? (
+        <View className="flex-1 py-2">
+          <View
+            className="flex-1 items-center justify-center overflow-hidden"
+            onLayout={(event) => {
+              const { width, height } = event.nativeEvent.layout;
+              setLandscapeBounds((prev) =>
+                prev && prev.width === width && prev.height === height ? prev : { width, height }
+              );
+            }}>
+            {landscapeBounds && landscapeBounds.width > 0 && landscapeBounds.height > 0 ? (
+              <View
+                style={{
+                  width: landscapeBounds.height,
+                  height: landscapeBounds.width,
+                  transform: [{ rotate: '90deg' }],
+                }}>
+                <RoutineGrid
+                  slots={slots}
+                  activeDays={activeDays}
+                  entries={entries}
+                  showCourseTitle={showCourseTitle}
+                  fitSize={{ width: landscapeBounds.height, height: landscapeBounds.width }}
+                  onPressEmptyCell={(day, slot) =>
+                    setEntryModal({ open: true, entry: null, day, slot })
+                  }
+                  onPressEntry={(entry) => setEntryModal({ open: true, entry })}
+                  onPressStackedCell={(list) => setStackedEntries(list)}
+                />
+              </View>
+            ) : null}
+          </View>
+        </View>
       ) : (
         <View className="flex-1">
           <ScrollView
@@ -148,8 +187,11 @@ export function RoutineScreen() {
                       hideActions
                       submitRef={setupSubmitRef}
                       onSave={(payload) => {
-                        saveSettings(payload);
-                        setShowCourseTitle(draftShowCourseTitle);
+                        saveSettings({
+                          ...payload,
+                          viewMode: draftViewMode,
+                          showCourseTitle: draftShowCourseTitle,
+                        });
                         setSettingsOpen(false);
                       }}
                     />
@@ -160,6 +202,8 @@ export function RoutineScreen() {
                   title: 'Routine View Settings',
                   content: (
                     <RoutineViewSettings
+                      viewMode={draftViewMode}
+                      onChangeViewMode={setDraftViewMode}
                       showCourseTitle={draftShowCourseTitle}
                       onToggleShowCourseTitle={setDraftShowCourseTitle}
                     />

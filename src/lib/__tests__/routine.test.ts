@@ -4,6 +4,7 @@ import {
   computeFixedWindowSlotCount,
   entriesOverlap,
   findOutOfBoundsEntryIds,
+  formatCourseTitleInitials,
   parseActiveDays,
   resolveCourseSpanSlots,
 } from '@/lib/routine';
@@ -85,5 +86,12 @@ describe('routine helpers', () => {
     expect(resolveCourseSpanSlots('lab', 3, 2, 12)).toBe(3);
     expect(resolveCourseSpanSlots('lab', 3, 10, 12)).toBe(2);
     expect(resolveCourseSpanSlots('lab', 3, 11, 12)).toBe(1);
+  });
+
+  it('extracts capitalized word initials for course titles', () => {
+    expect(formatCourseTitleInitials('Data Structures and Algorithms')).toBe('DSA');
+    expect(formatCourseTitleInitials('Object Oriented Programming')).toBe('OOP');
+    expect(formatCourseTitleInitials('discrete math')).toBe('discrete math');
+    expect(formatCourseTitleInitials('   ')).toBe('');
   });
 });
