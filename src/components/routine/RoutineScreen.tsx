@@ -47,6 +47,8 @@ export function RoutineScreen() {
   } = useRoutine();
 
   const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const [showCourseTitle, setShowCourseTitle] = React.useState(false);
+  const [draftShowCourseTitle, setDraftShowCourseTitle] = React.useState(false);
   const setupSubmitRef = React.useRef<(() => void) | null>(null);
   const [entryModal, setEntryModal] = React.useState<{
     open: boolean;
@@ -61,7 +63,10 @@ export function RoutineScreen() {
       variant="ghost"
       size="sm"
       className="h-8 px-2"
-      onPress={() => setSettingsOpen(true)}>
+      onPress={() => {
+        setDraftShowCourseTitle(showCourseTitle);
+        setSettingsOpen(true);
+      }}>
       <Icon as={SlidersHorizontal} size={14} className="text-foreground" />
       <Text className="text-xs">Settings</Text>
     </Button>
@@ -114,6 +119,7 @@ export function RoutineScreen() {
               slots={slots}
               activeDays={activeDays}
               entries={entries}
+              showCourseTitle={showCourseTitle}
               onPressEmptyCell={(day, slot) =>
                 setEntryModal({ open: true, entry: null, day, slot })
               }
@@ -143,6 +149,7 @@ export function RoutineScreen() {
                       submitRef={setupSubmitRef}
                       onSave={(payload) => {
                         saveSettings(payload);
+                        setShowCourseTitle(draftShowCourseTitle);
                         setSettingsOpen(false);
                       }}
                     />
@@ -151,7 +158,12 @@ export function RoutineScreen() {
                 {
                   key: 'routine-view-settings',
                   title: 'Routine View Settings',
-                  content: <RoutineViewSettings />,
+                  content: (
+                    <RoutineViewSettings
+                      showCourseTitle={draftShowCourseTitle}
+                      onToggleShowCourseTitle={setDraftShowCourseTitle}
+                    />
+                  ),
                 },
               ]
             : undefined

@@ -23,6 +23,7 @@ interface RoutineGridProps {
   activeDays: number[];
   entries: RoutineEntryWithCourse[];
   readOnly?: boolean;
+  showCourseTitle?: boolean;
   onPressEmptyCell?: (dayOfWeek: number, slotIndex: number) => void;
   onPressEntry?: (entry: RoutineEntryWithCourse) => void;
   onPressStackedCell?: (entries: RoutineEntryWithCourse[]) => void;
@@ -34,6 +35,7 @@ export function RoutineGrid({
   activeDays,
   entries,
   readOnly = false,
+  showCourseTitle = false,
   onPressEmptyCell,
   onPressEntry,
   onPressStackedCell,
@@ -118,8 +120,12 @@ export function RoutineGrid({
                     const height = isStacked ? rowHeight / 2 - 3 : rowHeight - 6;
                     const left = entry.startSlot * SLOT_WIDTH + 3;
                     const width = entry.spanSlots * SLOT_WIDTH - 6;
-                    const primaryLabel = entry.courseCode?.trim() || entry.courseName;
-                    const secondaryLabel = entry.room || (entry.courseCode?.trim() ? entry.courseName : '');
+                    const primaryLabel = showCourseTitle
+                      ? entry.courseName
+                      : entry.courseCode?.trim() || entry.courseName;
+                    const secondaryLabel = showCourseTitle
+                      ? entry.room
+                      : entry.room || (entry.courseCode?.trim() ? entry.courseName : '');
 
                     return (
                       <Pressable

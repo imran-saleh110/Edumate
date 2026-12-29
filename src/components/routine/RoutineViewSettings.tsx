@@ -7,10 +7,17 @@ import { cn } from '@/lib/utils';
 
 const VIEW_MODES = ['Horizontal', 'Vertical'] as const;
 
+interface RoutineViewSettingsProps {
+  showCourseTitle: boolean;
+  onToggleShowCourseTitle: (value: boolean) => void;
+}
+
 /** Routine view preferences section (layout orientation and course title visibility). */
-export function RoutineViewSettings() {
+export function RoutineViewSettings({
+  showCourseTitle,
+  onToggleShowCourseTitle,
+}: RoutineViewSettingsProps) {
   const selectedView = 'Horizontal';
-  const showCourseTitle = false;
 
   return (
     <View className="gap-3">
@@ -46,7 +53,7 @@ export function RoutineViewSettings() {
         <Text className="flex-1 text-sm">Show Course title</Text>
         <Switch
           checked={showCourseTitle}
-          onCheckedChange={() => {}}
+          onCheckedChange={onToggleShowCourseTitle}
           accessibilityLabel="Show Course title"
         />
       </View>
