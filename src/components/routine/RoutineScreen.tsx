@@ -11,6 +11,7 @@ import { TopBar } from '@/components/layout/TopBar';
 import { StackedEntriesModal } from '@/components/routine/RoutineEntryHelpers';
 import { RoutineEntryModal } from '@/components/routine/RoutineEntryModal';
 import { RoutineSetupForm } from '@/components/routine/RoutineSetupForm';
+import { RoutineViewSettings } from '@/components/routine/RoutineViewSettings';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
@@ -46,6 +47,7 @@ export function RoutineScreen() {
   } = useRoutine();
 
   const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const setupSubmitRef = React.useRef<(() => void) | null>(null);
   const [entryModal, setEntryModal] = React.useState<{
     open: boolean;
     entry: RoutineEntryWithCourse | null;
@@ -61,7 +63,7 @@ export function RoutineScreen() {
       className="h-8 px-2"
       onPress={() => setSettingsOpen(true)}>
       <Icon as={SlidersHorizontal} size={14} className="text-foreground" />
-      <Text className="text-xs">Slots</Text>
+      <Text className="text-xs">Settings</Text>
     </Button>
   ) : null;
 
@@ -125,19 +127,44 @@ export function RoutineScreen() {
       <FormDialog
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        title="Slot Settings">
+        title="Settings"
+        sections={
+          settingsOpen && settings
+            ? [
+                {
+                  key: 'slot-settings',
+                  title: 'Slot Settings',
+                  content: (
+                    <RoutineSetupForm
+                      hasSemester
+                      initialSettings={settings}
+                      existingEntries={entries}
+                      hideActions
+                      submitRef={setupSubmitRef}
+                      onSave={(payload) => {
+                        saveSettings(payload);
+                        setSettingsOpen(false);
+                      }}
+                    />
+                  ),
+                },
+                {
+                  key: 'routine-view-settings',
+                  title: 'Routine View Settings',
+                  content: <RoutineViewSettings />,
+                },
+              ]
+            : undefined
+        }>
         {settingsOpen && settings ? (
-          <RoutineSetupForm
-            hasSemester
-            initialSettings={settings}
-            existingEntries={entries}
-            submitLabel="Save settings"
-            onCancel={() => setSettingsOpen(false)}
-            onSave={(payload) => {
-              saveSettings(payload);
-              setSettingsOpen(false);
-            }}
-          />
+          <View className="flex-row justify-end gap-2 pt-1">
+            <Button variant="ghost" size="sm" onPress={() => setSettingsOpen(false)}>
+              <Text>Cancel</Text>
+            </Button>
+            <Button size="sm" onPress={() => setupSubmitRef.current?.()}>
+              <Text>Save settings</Text>
+            </Button>
+          </View>
         ) : null}
       </FormDialog>
 
