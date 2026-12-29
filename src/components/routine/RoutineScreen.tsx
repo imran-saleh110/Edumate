@@ -10,6 +10,7 @@ import { ScreenShell } from '@/components/layout/ScreenShell';
 import { TopBar } from '@/components/layout/TopBar';
 import { StackedEntriesModal } from '@/components/routine/RoutineEntryHelpers';
 import { RoutineEntryModal } from '@/components/routine/RoutineEntryModal';
+import { RoutineImportExport } from '@/components/routine/RoutineImportExport';
 import { RoutineSetupForm } from '@/components/routine/RoutineSetupForm';
 import { RoutineViewSettings } from '@/components/routine/RoutineViewSettings';
 import { Button } from '@/components/ui/button';
@@ -208,6 +209,11 @@ export function RoutineScreen() {
                       onToggleShowCourseTitle={setDraftShowCourseTitle}
                     />
                   ),
+                },
+                {
+                  key: 'routine-import-export',
+                  title: 'Import & Export',
+                  content: <RoutineImportExport />,
                 },
               ]
             : undefined
