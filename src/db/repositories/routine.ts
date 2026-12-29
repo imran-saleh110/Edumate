@@ -3,6 +3,7 @@ import { asc, eq, inArray } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { nowMs, runInTransaction } from '@/db/repositories/base';
 import { courses, routineEntries, routineSettings } from '@/db/schema';
+import type { ParsedRoutine } from '@/lib/routineFormat';
 
 export type RoutineSettingsRecord = typeof routineSettings.$inferSelect;
 export type RoutineEntryRecord = typeof routineEntries.$inferSelect;
@@ -156,4 +157,100 @@ export function updateRoutineEntry(
 
 export function deleteRoutineEntry(id: number): void {
   db.delete(routineEntries).where(eq(routineEntries.id, id)).run();
+}
+
+/** Replaces a semester's routine settings and entries from a parsed .routine file, creating missing courses. */
+export function importParsedRoutine(semesterId: number, parsed: ParsedRoutine): void {
+  const now = nowMs();
+  const activeDaysJson = JSON.stringify(parsed.activeDays);
+
+  runInTransaction((tx) => {
+    const existingSettings = tx
+      .select()
+      .from(routineSettings)
+      .where(eq(routineSettings.semesterId, semesterId))
+      .get();
+
+    if (existingSettings) {
+      tx.update(routineSettings)
+        .set({
+          slotCount: parsed.slotCount,
+          slotDurationMin: parsed.slotDurationMin,
+          labSpanSlots: parsed.labSpanSlots,
+          startTime: parsed.startTime,
+          activeDays: activeDaysJson,
+          viewMode: parsed.viewMode,
+          showCourseTitle: parsed.showCourseTitle,
+          updatedAt: now,
+        })
+        .where(eq(routineSettings.id, existingSettings.id))
+        .run();
+    } else {
+      tx.insert(routineSettings)
+        .values({
+          semesterId,
+          slotCount: parsed.slotCount,
+          slotDurationMin: parsed.slotDurationMin,
+          labSpanSlots: parsed.labSpanSlots,
+          startTime: parsed.startTime,
+          activeDays: activeDaysJson,
+          viewMode: parsed.viewMode,
+          showCourseTitle: parsed.showCourseTitle,
+          updatedAt: now,
+        })
+        .run();
+    }
+
+    tx.delete(routineEntries).where(eq(routineEntries.semesterId, semesterId)).run();
+
+    const semesterCourses = tx
+      .select()
+      .from(courses)
+      .where(eq(courses.semesterId, semesterId))
+      .all();
+
+    const courseIdByKey = new Map<string, number>();
+    for (const course of semesterCourses) {
+      const key = course.code?.trim().toLowerCase() || course.name.trim().toLowerCase();
+      if (key) courseIdByKey.set(key, course.id);
+    }
+
+    for (const entry of parsed.entries) {
+      const lookupKey =
+        entry.courseCode.trim().toLowerCase() || entry.courseName.trim().toLowerCase();
+      let courseId = courseIdByKey.get(lookupKey);
+
+      if (courseId === undefined) {
+        const created = tx
+          .insert(courses)
+          .values({
+            semesterId,
+            name: entry.courseName,
+            code: entry.courseCode || null,
+            teacherName: '',
+            overview: '',
+            credit: entry.courseType === 'lab' ? 1.5 : 3,
+            type: entry.courseType,
+            createdAt: now,
+          })
+          .returning()
+          .get();
+        if (!created) throw new Error(`Failed to create course "${entry.courseName}".`);
+        courseId = created.id;
+        courseIdByKey.set(lookupKey, courseId);
+      }
+
+      tx.insert(routineEntries)
+        .values({
+          semesterId,
+          courseId,
+          dayOfWeek: entry.dayOfWeek,
+          startSlot: entry.startSlot,
+          spanSlots: entry.spanSlots,
+          room: entry.room,
+          stackOrder: entry.stackOrder,
+        })
+        .run();
+    }
+  });
 }

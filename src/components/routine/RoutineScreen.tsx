@@ -19,6 +19,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import type { RoutineEntryWithCourse } from '@/db/repositories/routine';
 import { useRoutine } from '@/hooks/routine/useRoutine';
+import { pickAndParseRoutineFile } from '@/services/routineFiles';
 
 function goBackOrHome() {
   if (router.canGoBack()) {
@@ -41,6 +42,7 @@ export function RoutineScreen() {
     entries,
     startSemesterAndSaveSettings,
     saveSettings,
+    importRoutine,
     addEntry,
     editEntry,
     removeEntry,
@@ -52,6 +54,7 @@ export function RoutineScreen() {
   const showCourseTitle = settings?.showCourseTitle ?? false;
   const [draftViewMode, setDraftViewMode] = React.useState<RoutineViewMode>('vertical');
   const [draftShowCourseTitle, setDraftShowCourseTitle] = React.useState(false);
+  const [importError, setImportError] = React.useState<string | null>(null);
   const [landscapeBounds, setLandscapeBounds] = React.useState<{ width: number; height: number } | null>(
     null
   );
@@ -72,6 +75,7 @@ export function RoutineScreen() {
       onPress={() => {
         setDraftViewMode(viewMode);
         setDraftShowCourseTitle(showCourseTitle);
+        setImportError(null);
         setSettingsOpen(true);
       }}>
       <Icon as={SlidersHorizontal} size={14} className="text-foreground" />
@@ -213,7 +217,25 @@ export function RoutineScreen() {
                 {
                   key: 'routine-import-export',
                   title: 'Import & Export',
-                  content: <RoutineImportExport />,
+                  content: (
+                    <RoutineImportExport
+                      importError={importError}
+                      onImport={() => {
+                        setImportError(null);
+                        void pickAndParseRoutineFile()
+                          .then((parsed) => {
+                            if (!parsed) return;
+                            importRoutine(parsed);
+                            setSettingsOpen(false);
+                          })
+                          .catch((err: unknown) => {
+                            setImportError(
+                              err instanceof Error ? err.message : 'Unable to import routine file.'
+                            );
+                          });
+                      }}
+                    />
+                  ),
                 },
               ]
             : undefined

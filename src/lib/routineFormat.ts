@@ -1,3 +1,142 @@
+import {
+  checkEntryPlacement,
+  computeFixedWindowSlotCount,
+  DAY_NAMES_SHORT,
+  DEFAULT_ACTIVE_DAYS,
+  DEFAULT_LAB_SPAN_SLOTS,
+  ROUTINE_START_TIME,
+} from '@/lib/routine';
+
+export interface ParsedRoutineEntry {
+  dayOfWeek: number;
+  startSlot: number;
+  spanSlots: number;
+  stackOrder: 0 | 1;
+  courseCode: string;
+  courseName: string;
+  courseType: 'theory' | 'lab';
+  room: string;
+}
+
+export interface ParsedRoutine {
+  slotCount: number;
+  slotDurationMin: number;
+  labSpanSlots: number;
+  startTime: string;
+  activeDays: number[];
+  viewMode: 'vertical' | 'horizontal';
+  showCourseTitle: boolean;
+  entries: ParsedRoutineEntry[];
+}
+
+/** Parses a plain-text .routine file into validated routine settings and entries. */
+export function parseRoutineFile(raw: string): ParsedRoutine {
+  let slotDurationMin = 50;
+  let labSpanSlots = DEFAULT_LAB_SPAN_SLOTS;
+  let activeDays = [...DEFAULT_ACTIVE_DAYS];
+  let viewMode: 'vertical' | 'horizontal' = 'vertical';
+  let showCourseTitle = false;
+  const rawEntries: string[][] = [];
+
+  for (const line of raw.split(/\r?\n/)) {
+    const clean = line.trim();
+    if (!clean || clean.startsWith('#') || clean.startsWith('```')) continue;
+
+    if (clean.includes('|')) {
+      rawEntries.push(clean.split('|').map((part) => part.trim()));
+      continue;
+    }
+
+    const colonIndex = clean.indexOf(':');
+    if (colonIndex === -1) continue;
+    const key = clean.slice(0, colonIndex).trim().toLowerCase();
+    const val = clean.slice(colonIndex + 1).trim().toLowerCase();
+
+    if (key === 'duration') {
+      const parsed = Number.parseInt(val, 10);
+      if (!Number.isInteger(parsed) || parsed < 30 || parsed > 240) {
+        throw new Error('Slot duration must be between 30 and 240 minutes.');
+      }
+      slotDurationMin = parsed;
+    } else if (key === 'lab_slots') {
+      const parsed = Number.parseInt(val, 10);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 6) {
+        throw new Error('Lab slots must be between 1 and 6.');
+      }
+      labSpanSlots = parsed;
+    } else if (key === 'days') {
+      const parsedDays = val
+        .split(',')
+        .map((day) => DAY_NAMES_SHORT.findIndex((n) => n.toLowerCase() === day.trim()))
+        .filter((day) => day >= 0);
+      const uniqueDays = Array.from(new Set(parsedDays)).sort((a, b) => a - b);
+      if (uniqueDays.length === 0) throw new Error('At least one valid active day is required.');
+      activeDays = uniqueDays;
+    } else if (key === 'view' && (val === 'vertical' || val === 'horizontal')) {
+      viewMode = val;
+    } else if (key === 'show_title') {
+      showCourseTitle = val === 'true';
+    }
+  }
+
+  const slotCount = computeFixedWindowSlotCount(slotDurationMin);
+  const entries: ParsedRoutineEntry[] = [];
+
+  for (const parts of rawEntries) {
+    const [dayStr = '', slotStr = '', code = '', name = '', typeStr = 'theory', room = ''] = parts;
+    const dayOfWeek = DAY_NAMES_SHORT.findIndex((n) => n.toLowerCase() === dayStr.toLowerCase());
+    if (dayOfWeek < 0) throw new Error(`Invalid day "${dayStr}".`);
+
+    const [startRaw = '', spanRaw = '1'] = slotStr.split('+');
+    const startSlot = Number.parseInt(startRaw.trim(), 10);
+    const spanSlots = Number.parseInt(spanRaw.trim(), 10);
+    if (!Number.isInteger(startSlot) || !Number.isInteger(spanSlots)) {
+      throw new Error(`Invalid slot "${slotStr}" on ${dayStr}.`);
+    }
+
+    const courseCode = code.trim();
+    const courseName = name.trim() || courseCode;
+    if (!courseName) throw new Error(`Missing course code or title on ${dayStr} slot ${startSlot}.`);
+
+    const courseType: 'theory' | 'lab' =
+      typeStr.trim().toLowerCase() === 'lab' ? 'lab' : 'theory';
+
+    const check = checkEntryPlacement(
+      { dayOfWeek, startSlot, spanSlots },
+      entries,
+      slotCount,
+      activeDays
+    );
+    if (!check.ok) throw new Error(`${dayStr} slot ${startSlot}: ${check.reason}`);
+
+    entries.push({
+      dayOfWeek,
+      startSlot,
+      spanSlots,
+      stackOrder: check.stackOrder,
+      courseCode,
+      courseName,
+      courseType,
+      room: room.trim(),
+    });
+  }
+
+  if (entries.length === 0) {
+    throw new Error('No valid routine entries found in the file.');
+  }
+
+  return {
+    slotCount,
+    slotDurationMin,
+    labSpanSlots,
+    startTime: ROUTINE_START_TIME,
+    activeDays,
+    viewMode,
+    showCourseTitle,
+    entries,
+  };
+}
+
 /** Prompt copied by the user to ask an AI to convert a routine image into a .routine file. */
 export const ROUTINE_AI_PROMPT = `You are converting a university class routine image into a .routine file for the Edumate app.
 

@@ -8,6 +8,7 @@ import {
   parseActiveDays,
   resolveCourseSpanSlots,
 } from '@/lib/routine';
+import { parseRoutineFile } from '@/lib/routineFormat';
 
 describe('routine helpers', () => {
   it('parses activeDays JSON and falls back cleanly on invalid input', () => {
@@ -93,5 +94,51 @@ describe('routine helpers', () => {
     expect(formatCourseTitleInitials('Object Oriented Programming')).toBe('OOP');
     expect(formatCourseTitleInitials('discrete math')).toBe('discrete math');
     expect(formatCourseTitleInitials('   ')).toBe('');
+  });
+
+  it('parses a .routine file with settings, multi-slot labs, stacked entries, and empty rooms', () => {
+    const sample = `
+# Routine settings
+duration: 50
+lab_slots: 3
+days: Sun, Mon, Tue, Wed, Thu
+view: horizontal
+show_title: true
+
+Sun | 3+3 | CSE 3100 | Software Development-IV | lab | 7B01
+Sun | 6   | CSE 3101 | Mathematical Analysis for Computer Science | theory | 7A06
+Mon | 3+3 | CSE 3118 | Microprocessors and Microcontrollers Lab | lab | 7B07
+Mon | 3+3 | EEE 2202 | Circuits Lab | lab | Lab-4
+Tue | 1+3 | CSE 3104 | Database Lab | lab |
+`;
+    const parsed = parseRoutineFile(sample);
+    expect(parsed.slotCount).toBe(12);
+    expect(parsed.slotDurationMin).toBe(50);
+    expect(parsed.labSpanSlots).toBe(3);
+    expect(parsed.activeDays).toEqual([0, 1, 2, 3, 4]);
+    expect(parsed.viewMode).toBe('horizontal');
+    expect(parsed.showCourseTitle).toBe(true);
+    expect(parsed.entries).toHaveLength(5);
+    expect(parsed.entries[0]).toMatchObject({
+      dayOfWeek: 0,
+      startSlot: 3,
+      spanSlots: 3,
+      stackOrder: 0,
+      courseCode: 'CSE 3100',
+      courseType: 'lab',
+      room: '7B01',
+    });
+    expect(parsed.entries[3]?.stackOrder).toBe(1);
+    expect(parsed.entries[4]?.room).toBe('');
+  });
+
+  it('rejects invalid .routine files and out-of-bounds entries', () => {
+    expect(() => parseRoutineFile('# empty')).toThrow('No valid routine entries');
+    expect(() => parseRoutineFile('duration: 10\nSun | 0 | CSE 101 | Intro | theory | R1')).toThrow(
+      'Slot duration'
+    );
+    expect(() => parseRoutineFile('Fri | 0 | CSE 101 | Intro | theory | R1')).toThrow(
+      'not active'
+    );
   });
 });
