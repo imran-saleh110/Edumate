@@ -140,11 +140,14 @@ export function parseRoutineFile(raw: string): ParsedRoutine {
 /** Prompt copied by the user to ask an AI to convert a routine image into a .routine file. */
 export const ROUTINE_AI_PROMPT = `You are converting a university class routine image into a .routine file for the Edumate app.
 
-Before generating the file, ALWAYS ask me which lab group I belong to (for example: B1 or B2).
-Once I reply with my lab group (e.g., B1):
+Before generating the file:
+1. Inspect the routine image and list all individual lab groups you find in the schedule or course table (e.g., A1, A2, B1, B2, etc. — do NOT assume B1/B2 if the image shows different groups).
+2. Present those detected lab group options to me and ask which lab group I belong to.
+
+Once I reply with my lab group:
 - Include all regular theory classes.
-- For group-specific labs (like "(B1)", "(B2)", or "(B1/B2)"), ONLY include labs for my group (e.g., B1) and combined labs (B1/B2). Exclude other groups (e.g., B2).
-- Strip the group tag like "(B1)" or "(B1/B2)" from the course code in the output.
+- For group-specific labs, ONLY include labs for my selected group and combined labs that include my group (for example, if two groups share a slot like "G1/G2"). Exclude labs belonging only to other groups.
+- Strip the group tag (such as "(B1)" or "(B1/B2)") from the course code in the output.
 
 Use this exact .routine format:
 

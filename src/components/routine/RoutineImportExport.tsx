@@ -48,6 +48,10 @@ export function RoutineImportExport({
         <Icon as={promptCopied ? Check : Copy} size={14} className="text-foreground" />
         <Text>{promptCopied ? 'Prompt Copied' : 'Copy AI Prompt'}</Text>
       </Button>
+      <Text variant="muted" className="text-xs">
+        Paste this prompt with a photo of your routine into an AI chat to generate a .routine file
+        you can import here.
+      </Text>
       {importError ? <Text className="text-xs text-destructive">{importError}</Text> : null}
     </View>
   );
