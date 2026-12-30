@@ -7,7 +7,7 @@ import { TopBar } from '@/components/layout/TopBar';
 import { useDbStatus } from '@/db/DbProvider';
 import { useSwipeLock } from '@/hooks/useSwipeLock';
 
-/** Swipeable 5-tab main layout with fixed Edumate TopBar and flicker-free BottomNav. */
+/** Swipeable 4-tab main layout with fixed Edumate TopBar and flicker-free BottomNav. */
 export default function TabsLayout() {
   const { isSwipeLocked } = useSwipeLock();
   const { dbRevision } = useDbStatus();
@@ -45,7 +45,6 @@ export default function TabsLayout() {
         }}>
         <TopTabs.Screen name="index" options={{ title: 'Home' }} />
         <TopTabs.Screen name="tasks" options={{ title: 'Tasks' }} />
-        <TopTabs.Screen name="pomodoro" options={{ title: 'Pomodoro' }} />
         <TopTabs.Screen name="habits" options={{ title: 'Habits' }} />
         <TopTabs.Screen name="courses" options={{ title: 'Courses' }} />
       </TopTabs>

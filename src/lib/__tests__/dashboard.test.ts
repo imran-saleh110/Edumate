@@ -3,7 +3,6 @@ import {
   computeClassesRingStats,
   computeExamsRingStats,
   computeHabitsRingStats,
-  computePomodoroRingStats,
   computeTasksRingStats,
   computeTopicsRingStats,
   filterWeeklyExams,
@@ -109,7 +108,7 @@ describe("dashboard", () => {
   });
   it("parses and toggles dashboard rings with min 1 and max 4 bounds", () => {
     expect(parseDashboardRings(null)).toEqual(["tasks", "habits", "classes", "exams"]);
-    expect(parseDashboardRings("pomodoro,topics")).toEqual(["pomodoro", "topics"]);
+    expect(parseDashboardRings("topics,assignments")).toEqual(["topics", "assignments"]);
     expect(toggleDashboardRing(["tasks"], "tasks")).toEqual(["tasks"]);
     expect(toggleDashboardRing(["tasks", "habits", "classes", "exams"], "topics")).toEqual([
       "tasks",
@@ -124,15 +123,7 @@ describe("dashboard", () => {
     ]);
     expect(toggleDashboardRing(["tasks", "habits"], "habits")).toEqual(["tasks"]);
   });
-  it("computes pomodoro, topics, and assignments ring stats", () => {
-    expect(computePomodoroRingStats({ round: 3, roundsBeforeLong: 4, phase: "focus" })).toEqual({
-      done: 2,
-      total: 4,
-    });
-    expect(computePomodoroRingStats({ round: 4, roundsBeforeLong: 4, phase: "long_break" })).toEqual({
-      done: 4,
-      total: 4,
-    });
+  it("computes topics and assignments ring stats", () => {
     expect(
       computeTopicsRingStats(
         [

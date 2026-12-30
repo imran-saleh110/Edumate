@@ -6,7 +6,7 @@ import { resetHapticsCache } from '@/services/haptics';
 
 import { db } from './client';
 import migrations from './migrations/migrations';
-import { pomodoroState, settings } from './schema';
+import { settings } from './schema';
 
 interface DbStatus {
   isReady: boolean;
@@ -25,7 +25,6 @@ const DbStatusContext = React.createContext<DbStatus>({
 function seedSingletonRows(): void {
   db.transaction((tx) => {
     tx.insert(settings).values({ id: 1 }).onConflictDoNothing().run();
-    tx.insert(pomodoroState).values({ id: 1 }).onConflictDoNothing().run();
   });
 }
 

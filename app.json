@@ -63,14 +63,7 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      [
-        "expo-notifications",
-        {
-          "sounds": [
-            "./assets/sounds/pomodoro.wav"
-          ]
-        }
-      ],
+      "expo-notifications",
       "expo-sharing",
       "expo-audio",
       "expo-web-browser",

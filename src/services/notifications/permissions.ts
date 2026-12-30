@@ -68,7 +68,7 @@ export async function getExactAlarmPermissionStatus(): Promise<ExactAlarmStatus>
       mayUseApproximateTiming: !status.granted,
       explanation: status.granted
         ? 'Exact alarm timing is enabled for reliable background delivery.'
-        : 'Enable Alarms & Reminders permission so reminders and Pomodoro alerts always fire on time when the app is closed.',
+        : 'Enable Alarms & Reminders permission so reminders always fire on time when the app is closed.',
     };
   } catch {
     return checkExactAlarmPermission();
@@ -87,7 +87,7 @@ export async function requestExactAlarmPermission(): Promise<ExactAlarmStatus> {
       mayUseApproximateTiming: !status.granted,
       explanation: status.granted
         ? 'Exact alarm timing is enabled for reliable background delivery.'
-        : 'Enable Alarms & Reminders permission so reminders and Pomodoro alerts always fire on time when the app is closed.',
+        : 'Enable Alarms & Reminders permission so reminders always fire on time when the app is closed.',
     };
   } catch {
     await Linking.openSettings();

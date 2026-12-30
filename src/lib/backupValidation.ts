@@ -4,11 +4,9 @@ import { parseHHMMToMinutes, parseLocalDate } from './dates';
 const ENUMS: Record<string, readonly string[]> = {
   'courses.type': ['theory', 'lab'], 'tasks.priority': ['P1', 'P2', 'P3', 'P4'],
   'assignments.status': ['not_started', 'working', 'finished'],
-  'pomodoro_state.phase': ['focus', 'short_break', 'long_break'],
-  'pomodoro_state.status': ['idle', 'running', 'paused', 'waiting_next'],
   'settings.theme': ['light', 'dark', 'system'],
   'routine_settings.view_mode': ['vertical', 'horizontal'],
-  'notifications.type': ['daily_summary', 'habit', 'exam', 'assignment', 'class', 'pomodoro'],
+  'notifications.type': ['daily_summary', 'habit', 'exam', 'assignment', 'class'],
 };
 const TIMES = new Set(['start_time', 'reminder_time', 'daily_summary_time', 'exam_alert_time', 'assignment_alert_time']);
 const DATES = new Set(['due_date', 'date', 'effective_from']);
@@ -71,7 +69,7 @@ export function validateBackupData(value: unknown): BackupData {
     result[table] = rows.map((row) => validateRow(table, row));
     if (new Set(result[table].map((row) => row.id)).size !== result[table].length) throw new Error(`Duplicate IDs in ${table}.`);
   }
-  for (const table of ['settings', 'pomodoro_state'] as const) {
+  for (const table of ['settings'] as const) {
     if (result[table].length !== 1 || result[table][0]?.id !== 1) throw new Error(`Invalid ${table} singleton.`);
   }
   return result;

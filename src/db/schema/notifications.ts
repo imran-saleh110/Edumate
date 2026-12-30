@@ -7,7 +7,7 @@ export const notifications = sqliteTable(
     id: integer('id').primaryKey({ autoIncrement: true }),
     dedupeKey: text('dedupe_key').notNull().unique(),
     type: text('type', {
-      enum: ['daily_summary', 'habit', 'exam', 'assignment', 'class', 'pomodoro'],
+      enum: ['daily_summary', 'habit', 'exam', 'assignment', 'class'],
     }).notNull(),
     title: text('title').notNull(),
     body: text('body').notNull(),

@@ -14,7 +14,7 @@ function database() {
   for (const file of readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort()) {
     db.exec(readFileSync(resolve(migrationsDir, file), 'utf8'));
   }
-  db.exec("PRAGMA foreign_keys = ON; INSERT INTO settings (id) VALUES (1); INSERT INTO pomodoro_state (id) VALUES (1); INSERT INTO semesters (id, name, created_at) VALUES (1, 'Term', 1); INSERT INTO tasks (id, name, priority, created_at) VALUES (1, 'Original', 'P1', 1);");
+  db.exec("PRAGMA foreign_keys = ON; INSERT INTO settings (id) VALUES (1); INSERT INTO semesters (id, name, created_at) VALUES (1, 'Term', 1); INSERT INTO tasks (id, name, priority, created_at) VALUES (1, 'Original', 'P1', 1);");
   const tx = {
     getAllAsync: async (sql: string) => db.prepare(sql).all(),
     runAsync: async (sql: string, ...args: unknown[]) => {
@@ -30,7 +30,7 @@ test('actual schema exports validate and a failed restore rolls back existing ro
   try {
     const data = await readBackupData(tx);
     const backup = parseBackup(JSON.stringify({ formatVersion: 1, schemaVersion: 1, appVersion: '1', exportedAt: 1, data }));
-    expect(Object.keys(backup.data)).toHaveLength(14);
+    expect(Object.keys(backup.data)).toHaveLength(13);
     backup.data.courses.push({ id: 1, semester_id: 999, name: 'Invalid', code: null, teacher_name: '', overview: '', credit: 3, type: 'theory', created_at: 1 });
     db.exec('BEGIN');
     await expect(replaceBackupData(tx, backup.data, () => {})).rejects.toThrow();
@@ -52,7 +52,7 @@ test('restores a valid snapshot and clears stale notification IDs', async () => 
     db.exec('COMMIT');
     expect(db.prepare('SELECT name FROM tasks WHERE id = 1').get()).toEqual({ name: 'Original' });
     expect(db.prepare('SELECT os_notification_id FROM notifications WHERE id = 1').get()).toEqual({ os_notification_id: null });
-    expect(progress).toHaveLength(14);
+    expect(progress).toHaveLength(13);
     expect(progress.at(-1)).toBe(85);
   } finally { db.close(); }
 });

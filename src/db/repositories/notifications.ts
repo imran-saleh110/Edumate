@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, ne } from 'drizzle-orm';
+import { and, desc, eq, gt } from 'drizzle-orm';
 
 import { db } from '@/db/client';
 import {
@@ -179,8 +179,7 @@ export function getFuturePlannedRows(nowMs: number): NotificationRecord[] {
     .where(
       and(
         eq(notifications.isCancelled, false),
-        gt(notifications.fireAt, nowMs),
-        ne(notifications.type, 'pomodoro')
+        gt(notifications.fireAt, nowMs)
       )
     )
     .all();

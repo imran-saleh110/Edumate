@@ -30,7 +30,7 @@ export async function scheduleLocalNotification(
       title: input.title,
       body: input.body,
       data: input.data,
-      sound: input.channelId === 'pomodoro' ? 'pomodoro.wav' : 'default',
+      sound: 'default',
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -57,7 +57,7 @@ export async function triggerImmediateNotification(
       title: input.title,
       body: input.body,
       data: input.data,
-      sound: input.channelId === 'pomodoro' ? 'pomodoro.wav' : 'default',
+      sound: 'default',
     },
     trigger:
       Platform.OS === 'android'

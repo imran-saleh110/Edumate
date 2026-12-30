@@ -4,7 +4,6 @@ import {
   CalendarCheck,
   CheckSquare,
   Home,
-  Timer,
   type LucideIcon,
 } from 'lucide-react-native';
 import * as React from 'react';
@@ -19,7 +18,6 @@ import type { ThemeTokens } from '@/lib/theme';
 const TAB_CONFIG: Record<string, { label: string; icon: LucideIcon }> = {
   index: { label: 'Home', icon: Home },
   tasks: { label: 'Tasks', icon: CheckSquare },
-  pomodoro: { label: 'Pomodoro', icon: Timer },
   habits: { label: 'Habits', icon: CalendarCheck },
   courses: { label: 'Courses', icon: BookOpen },
 };
@@ -52,7 +50,7 @@ function TabVisualContent({ icon: TabIcon, label, active, tokens }: TabVisualCon
   );
 }
 
-/** Custom 5-item bottom navigation bar: optimistic on swipe, flicker-free direct highlight on tap. */
+/** Custom 4-item bottom navigation bar: optimistic on swipe, flicker-free direct highlight on tap. */
 export function BottomNav({
   state,
   descriptors,

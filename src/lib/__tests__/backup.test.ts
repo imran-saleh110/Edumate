@@ -1,22 +1,19 @@
 import { parseBackup } from '../backup';
 import { BACKUP_TABLE_ORDER, BACKUP_TABLES, type BackupData, type BackupRow } from '../backupSchema';
 
-function singleton(table: 'settings' | 'pomodoro_state'): BackupRow {
+function singletonSettings(): BackupRow {
   const row: BackupRow = {};
-  for (const [key, type] of Object.entries(BACKUP_TABLES[table])) {
+  for (const [key, type] of Object.entries(BACKUP_TABLES.settings)) {
     row[key] = type.endsWith('?') ? null : type === 's' ? '' : 1;
   }
-  if (table === 'settings') {
-    row.theme = 'system';
-    row.daily_summary_time = row.exam_alert_time = row.assignment_alert_time = '08:00';
-  } else { row.phase = 'focus'; row.status = 'idle'; }
+  row.theme = 'system';
+  row.daily_summary_time = row.exam_alert_time = row.assignment_alert_time = '08:00';
   return row;
 }
 
 function validFile() {
   const data = Object.fromEntries(BACKUP_TABLE_ORDER.map((table) => [table, []])) as unknown as BackupData;
-  data.settings = [singleton('settings')];
-  data.pomodoro_state = [singleton('pomodoro_state')];
+  data.settings = [singletonSettings()];
   return { formatVersion: 1, schemaVersion: 1, appVersion: '1.0.0', exportedAt: 123, data };
 }
 

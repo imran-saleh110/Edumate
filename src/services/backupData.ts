@@ -33,5 +33,4 @@ export async function replaceBackupData(tx: SQLiteDatabase, data: BackupData, on
   const violations = await tx.getAllAsync<Record<string, unknown>>('PRAGMA foreign_key_check');
   if (violations.length) throw new Error('Backup contains invalid references. No data was replaced.');
   await tx.runAsync('UPDATE notifications SET os_notification_id = NULL');
-  await tx.runAsync("UPDATE pomodoro_state SET status = 'waiting_next', phase_end_at = NULL, remaining_ms = 0 WHERE status = 'running' AND phase_end_at <= ?", Date.now());
 }

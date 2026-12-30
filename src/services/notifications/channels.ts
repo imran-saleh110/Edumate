@@ -1,6 +1,4 @@
 import {
-  AndroidAudioContentType,
-  AndroidAudioUsage,
   AndroidImportance,
   setNotificationChannelAsync,
   setNotificationHandler,
@@ -8,18 +6,14 @@ import {
 import { Platform } from 'react-native';
 
 export type NotificationChannelId =
-  | 'pomodoro'
   | 'classes'
   | 'deadlines'
   | 'habits'
   | 'daily_summary';
 
-const POMODORO_ANDROID_CHANNEL = 'pomodoro_alert_v6';
-const POMODORO_SOUND = 'pomodoro.wav';
-
-/** Maps the logical Pomodoro channel to a new Android channel with its bundled sound. */
+/** Maps a logical notification channel ID to its Android channel ID. */
 export function getAndroidChannelId(id: NotificationChannelId): string {
-  return id === 'pomodoro' ? POMODORO_ANDROID_CHANNEL : id;
+  return id;
 }
 
 interface ChannelConfig {
@@ -30,12 +24,6 @@ interface ChannelConfig {
 }
 
 const CHANNELS: ChannelConfig[] = [
-  {
-    id: 'pomodoro',
-    name: 'Pomodoro Timer',
-    importance: AndroidImportance.HIGH,
-    enableVibrate: true,
-  },
   {
     id: 'classes',
     name: 'Upcoming Classes',
@@ -88,27 +76,8 @@ export async function registerNotificationChannels(): Promise<void> {
     await setNotificationChannelAsync(getAndroidChannelId(channel.id), {
       name: channel.name,
       importance: channel.importance,
-      ...(channel.id === 'pomodoro'
-        ? {
-            sound: POMODORO_SOUND,
-            bypassDnd: true,
-            audioAttributes: {
-              usage: AndroidAudioUsage.ALARM,
-              contentType: AndroidAudioContentType.SONIFICATION,
-              flags: {
-                enforceAudibility: true,
-                requestHardwareAudioVideoSynchronization: false,
-              },
-            },
-          }
-        : {}),
       enableVibrate: channel.enableVibrate,
-      ...(channel.enableVibrate
-        ? {
-            vibrationPattern:
-              channel.id === 'pomodoro' ? [0, 400, 200, 400] : [0, 200, 150, 200],
-          }
-        : {}),
+      ...(channel.enableVibrate ? { vibrationPattern: [0, 200, 150, 200] } : {}),
     });
   }
 }

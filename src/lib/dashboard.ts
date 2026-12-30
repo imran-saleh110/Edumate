@@ -61,7 +61,6 @@ export type DashboardRingId =
   | "habits"
   | "classes"
   | "exams"
-  | "pomodoro"
   | "topics"
   | "assignments";
 
@@ -78,7 +77,6 @@ export const DASHBOARD_RING_OPTIONS: {
   { id: "habits", label: "Habits", shortLabel: "Habits", scope: "Today", colorKey: "chart2" },
   { id: "classes", label: "Classes", shortLabel: "Classes", scope: "Today", colorKey: "chart3" },
   { id: "exams", label: "Exams", shortLabel: "Exams", scope: "This week", colorKey: "chart4" },
-  { id: "pomodoro", label: "Pomodoro cycle", shortLabel: "Pomodoro", scope: "Current cycle", colorKey: "chart5" },
   { id: "topics", label: "Topics", shortLabel: "Topics", scope: "This week", colorKey: "chart1" },
   { id: "assignments", label: "Assignments", shortLabel: "Assignments", scope: "This semester", colorKey: "chart2" },
 ];
@@ -118,18 +116,6 @@ export function toggleDashboardRing(
     return current.length <= 1 ? [...current] : current.filter((item) => item !== id);
   }
   return current.length >= 4 ? [...current] : [...current, id];
-}
-
-export function computePomodoroRingStats(
-  state: { round: number; roundsBeforeLong: number; phase: string } | null | undefined,
-) {
-  const total = Math.max(1, state?.roundsBeforeLong ?? 4);
-  if (!state) return { done: 0, total };
-  if (state.phase === "long_break") return { done: total, total };
-  if (state.phase === "short_break") {
-    return { done: Math.min(total, Math.max(0, state.round)), total };
-  }
-  return { done: Math.min(total, Math.max(0, state.round - 1)), total };
 }
 
 export function computeTopicsRingStats(

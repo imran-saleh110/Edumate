@@ -22,7 +22,6 @@ const TYPE_LABELS: Record<NotificationRecord['type'], string> = {
   exam: 'Exam',
   assignment: 'Assignment',
   class: 'Class',
-  pomodoro: 'Pomodoro',
 };
 
 function formatFireTime(epochMs: number): string {

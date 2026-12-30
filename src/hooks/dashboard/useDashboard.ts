@@ -10,7 +10,6 @@ import {
   type ExamRecord,
   type TopicRecord,
 } from "@/db/repositories/courseItems";
-import { pomodoroStateQuery, type PomodoroStateRecord } from "@/db/repositories/pomodoro";
 import { settingsQuery, type SettingsRecord } from "@/db/repositories/settings";
 import { allTasksQuery, toggleTaskCompletion } from "@/db/repositories/tasks";
 import { useHabits } from "@/hooks/habits/useHabits";
@@ -22,7 +21,6 @@ import {
   computeClassesRingStats,
   computeExamsRingStats,
   computeHabitsRingStats,
-  computePomodoroRingStats,
   computeTasksRingStats,
   computeTopicsRingStats,
   DASHBOARD_RING_OPTIONS,
@@ -57,7 +55,6 @@ export function useDashboard() {
   const examsQuery = useCachedLiveQuery<ExamRecord[]>("exams:all", allExamsQuery());
   const topicsQuery = useCachedLiveQuery<TopicRecord[]>("topics:all", allTopicsQuery());
   const assignmentsQuery = useCachedLiveQuery<AssignmentRecord[]>("assignments:all", allAssignmentsQuery());
-  const pomodoroQuery = useCachedLiveQuery<PomodoroStateRecord[]>("pomodoro:state", pomodoroStateQuery());
   const settingsLive = useCachedLiveQuery<SettingsRecord[]>("settings:singleton", settingsQuery());
   const habits = useHabits();
   const routine = useRoutine();
@@ -66,7 +63,6 @@ export function useDashboard() {
     examsQuery.isLoading ||
     topicsQuery.isLoading ||
     assignmentsQuery.isLoading ||
-    pomodoroQuery.isLoading ||
     settingsLive.isLoading ||
     habits.isLoading ||
     routine.isLoading;
@@ -163,7 +159,6 @@ export function useDashboard() {
       habits: computeHabitsRingStats(habits.items),
       classes: classesStats,
       exams: computeExamsRingStats(activeExams, today),
-      pomodoro: computePomodoroRingStats(pomodoroQuery.data[0]),
       topics: computeTopicsRingStats(activeTopics, today),
       assignments: computeAssignmentsRingStats(activeAssignments),
     };
@@ -185,7 +180,6 @@ export function useDashboard() {
     classesStats,
     activeExams,
     today,
-    pomodoroQuery.data,
     settingsLive.data,
     courses,
   ]);
