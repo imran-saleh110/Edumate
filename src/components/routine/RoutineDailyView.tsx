@@ -9,7 +9,6 @@ import { cn } from '@/lib/utils';
 
 const SLOT_HEIGHT = 72;
 const TIME_GUTTER_WIDTH = 64;
-const FULL_DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 
 interface RoutineDailyViewProps {
   slots: RoutineSlot[];
@@ -141,28 +140,17 @@ export function RoutineDailyView({
               const isLab = entry.courseType === 'lab';
               const top = entry.startSlot * SLOT_HEIGHT + 2;
               const height = entry.spanSlots * SLOT_HEIGHT - 4;
-              const startSlotObj = slots[entry.startSlot];
-              const endSlotObj = slots[entry.startSlot + entry.spanSlots - 1];
-              const timeRange =
-                startSlotObj && endSlotObj
-                  ? `${formatClockTime12(startSlotObj.startTime)} – ${formatClockTime12(endSlotObj.endTime)}`
-                  : '';
-
               const primaryLabel = showCourseTitle
                 ? entry.courseName
                 : entry.courseCode?.trim() || entry.courseName;
-              const subtitleParts = [
-                !showCourseTitle && entry.courseCode?.trim() ? entry.courseName : '',
-                timeRange,
-                entry.room,
-              ].filter(Boolean);
+              const room = entry.room?.trim() ?? '';
 
               return (
                 <Pressable
                   key={entry.id}
                   onPress={() => onPressEntry?.(entry)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${primaryLabel} ${timeRange} ${entry.room}`}
+                  accessibilityLabel={room ? `${primaryLabel} ${room}` : primaryLabel}
                   style={{
                     position: 'absolute',
                     top,
@@ -178,19 +166,12 @@ export function RoutineDailyView({
                       ? 'border border-dashed border-foreground/40 border-l-2 border-l-muted-foreground bg-background'
                       : 'border border-border border-l-4 border-l-foreground bg-secondary'
                   )}>
-                  <View className="flex-row items-center justify-between gap-2">
-                    <Text className="flex-1 font-semibold text-xs text-foreground" numberOfLines={1}>
-                      {primaryLabel}
-                    </Text>
-                    <Text className="text-[10px] font-medium text-muted-foreground">
-                      {isLab ? 'Lab' : 'Theory'}
-                    </Text>
-                  </View>
-                  {subtitleParts.length > 0 ? (
-                    <Text
-                      className="mt-0.5 text-[11px] text-muted-foreground"
-                      numberOfLines={entry.spanSlots > 1 ? 2 : 1}>
-                      {subtitleParts.join(' • ')}
+                  <Text className="font-semibold text-xs text-foreground" numberOfLines={1}>
+                    {primaryLabel}
+                  </Text>
+                  {room ? (
+                    <Text className="mt-0.5 text-[11px] text-muted-foreground" numberOfLines={1}>
+                      {room}
                     </Text>
                   ) : null}
                 </Pressable>
