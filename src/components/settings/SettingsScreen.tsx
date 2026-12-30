@@ -8,7 +8,6 @@ import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { ScreenShell } from '@/components/layout/ScreenShell';
 import { TopBar } from '@/components/layout/TopBar';
 import { DashboardRingsSettings } from '@/components/settings/DashboardRingsSettings';
-import { GoogleCalendarSettings } from '@/components/settings/GoogleCalendarSettings';
 import { NotificationSettings } from '@/components/settings/NotificationSettings';
 import { SettingsHeading, SwitchRow } from '@/components/settings/SettingsRows';
 import { ThemeSelector } from '@/components/settings/ThemeSelector';
@@ -128,7 +127,6 @@ export function SettingsScreen() {
                   <SettingsHeading>DATA</SettingsHeading>
                   <Button variant="outline" onPress={handleBackupPress}><Text>Backup</Text></Button>
                 </View>
-                <GoogleCalendarSettings settings={settings} />
               </View>
             ) : null}
           </ScrollView>

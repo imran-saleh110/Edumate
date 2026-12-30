@@ -55,7 +55,6 @@ Only the packages in Section 1 are pre-approved. **Every other package requires 
 | `@expo-google-fonts/geist` | Geist font family (bundle weights `400`, `500`, `600`, `700` only) | Rohan | `FND-01` |
 | `jest`, `jest-expo`, `@types/jest`, `eslint`, `eslint-config-expo` | Unit tests, ESLint, and architectural guard checks | Rohan | `FND-01` |
 | `expo-sharing`, `expo-document-picker` | Manual backup export/import | Master Prompt | `BKP-01` |
-| `expo-auth-session`, `expo-web-browser`, `expo-crypto`, `expo-secure-store` | Optional Google OAuth 2.0 PKCE + secure token storage for Google Calendar sync | Rohan | Post-`REL-01` |
 | `expo-clipboard` | Copy routine AI prompt to clipboard | User | Post-`REL-01` |
 
 ---

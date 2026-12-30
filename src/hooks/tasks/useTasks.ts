@@ -22,7 +22,6 @@ import {
   type TaskListItem,
   type TaskRecord,
 } from '@/lib/tasks';
-import { requestCalendarSync } from '@/services/googleCalendar';
 import { triggerLightHaptic } from '@/services/haptics';
 import { requestReconcile } from '@/services/notifications';
 
@@ -80,7 +79,6 @@ export function useTasks(): UseTasksResult {
     const created = createTask(input);
     void triggerLightHaptic();
     requestReconcile();
-    requestCalendarSync();
     return created;
   }, []);
 
@@ -88,34 +86,29 @@ export function useTasks(): UseTasksResult {
     updateTask(id, input);
     void triggerLightHaptic();
     requestReconcile();
-    requestCalendarSync();
   }, []);
 
   const toggleTask = React.useCallback((id: number) => {
     toggleTaskCompletion(id);
     void triggerLightHaptic();
     requestReconcile();
-    requestCalendarSync();
   }, []);
 
   const clearCompleted = React.useCallback(() => {
     clearCompletedTasks();
     void triggerLightHaptic();
-    requestCalendarSync();
   }, []);
 
   const deleteCompleted = React.useCallback(() => {
     deleteCompletedTasks();
     void triggerLightHaptic();
     requestReconcile();
-    requestCalendarSync();
   }, []);
 
   const removeTask = React.useCallback((id: number) => {
     deleteTask(id);
     void triggerLightHaptic();
     requestReconcile();
-    requestCalendarSync();
   }, []);
 
   return {
@@ -147,7 +140,6 @@ export function useTaskDetail(taskId: number) {
     toggleTaskCompletion(validId);
     void triggerLightHaptic();
     requestReconcile();
-    requestCalendarSync();
   }, [validId]);
 
   const editTask = React.useCallback(
@@ -156,8 +148,7 @@ export function useTaskDetail(taskId: number) {
       updateTask(validId, input);
       void triggerLightHaptic();
       requestReconcile();
-      requestCalendarSync();
-    },
+      },
     [validId]
   );
 
@@ -166,7 +157,6 @@ export function useTaskDetail(taskId: number) {
     deleteTask(validId);
     void triggerLightHaptic();
     requestReconcile();
-    requestCalendarSync();
   }, [validId]);
 
   return { task, isLoading, toggleTask, editTask, removeTask };

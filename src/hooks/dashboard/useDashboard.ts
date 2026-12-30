@@ -32,7 +32,6 @@ import {
 } from "@/lib/dashboard";
 import { getTodayDateString, parseLocalDate } from "@/lib/dates";
 import { compareTasks } from "@/lib/tasks";
-import { requestCalendarSync } from "@/services/googleCalendar";
 import { triggerLightHaptic } from "@/services/haptics";
 import { requestReconcile } from "@/services/notifications";
 
@@ -143,7 +142,6 @@ export function useDashboard() {
     toggleTaskCompletion(id);
     void triggerLightHaptic();
     requestReconcile();
-    requestCalendarSync();
   }, []);
   const toggleTopic = React.useCallback((id: number) => {
     setTouchedTopics((ids) => (ids.includes(id) ? ids : [...ids, id]));

@@ -18,7 +18,6 @@ import {
   type CreateCourseInput,
 } from '@/db/repositories/courses';
 import { createTask, type CreateTaskInput } from '@/db/repositories/tasks';
-import { requestCalendarSync } from '@/services/googleCalendar';
 import { triggerLightHaptic } from '@/services/haptics';
 import { requestReconcile } from '@/services/notifications';
 
@@ -34,7 +33,6 @@ export function useQuickAdd() {
     createTask(input);
     void triggerLightHaptic();
     requestReconcile();
-    requestCalendarSync();
   }, []);
 
   const saveTopic = React.useCallback((courseId: number, input: TopicInput) => {
