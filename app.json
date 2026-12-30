@@ -65,7 +65,6 @@
       "@react-native-community/datetimepicker",
       "expo-notifications",
       "expo-sharing",
-      "expo-audio",
       "expo-web-browser",
       "expo-secure-store",
       "./plugins/withThemeAppearance.js",
