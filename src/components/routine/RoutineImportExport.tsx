@@ -16,15 +16,20 @@ interface RoutineImportExportProps {
 /** Routine import action and AI prompt copy button inside Routine Settings. */
 export function RoutineImportExport({ onImport }: RoutineImportExportProps) {
   const [promptCopied, setPromptCopied] = React.useState(false);
+  const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   return (
     <View className="gap-2">
-      <View className="flex-row gap-2">
-        <Button variant="outline" size="sm" className="flex-1" onPress={onImport}>
-          <Icon as={Upload} size={14} className="text-foreground" />
-          <Text>Import Routine</Text>
-        </Button>
-      </View>
+      <Button variant="outline" size="sm" onPress={onImport}>
+        <Icon as={Upload} size={14} className="text-foreground" />
+        <Text>Import Routine</Text>
+      </Button>
       <Button
         variant="outline"
         size="sm"
@@ -32,7 +37,8 @@ export function RoutineImportExport({ onImport }: RoutineImportExportProps) {
           void Clipboard.setStringAsync(ROUTINE_AI_PROMPT).then(() => {
             void triggerLightHaptic();
             setPromptCopied(true);
-            setTimeout(() => setPromptCopied(false), 2000);
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+            copyTimerRef.current = setTimeout(() => setPromptCopied(false), 2000);
           });
         }}>
         <Icon as={promptCopied ? Check : Copy} size={14} className="text-foreground" />

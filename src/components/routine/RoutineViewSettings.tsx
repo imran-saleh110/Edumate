@@ -7,8 +7,8 @@ import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 
 const VIEW_MODES: { value: RoutineViewMode; label: string }[] = [
-  { value: 'vertical', label: 'Vertical' },
-  { value: 'horizontal', label: 'Horizontal' },
+  { value: 'vertical', label: 'Weekly View' },
+  { value: 'horizontal', label: 'Daily View' },
 ];
 
 interface RoutineViewSettingsProps {

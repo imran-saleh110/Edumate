@@ -8,6 +8,7 @@ import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { RoutineGrid, type RoutineViewMode } from '@/components/common/RoutineGrid';
 import { ScreenShell } from '@/components/layout/ScreenShell';
 import { TopBar } from '@/components/layout/TopBar';
+import { RoutineDailyView } from '@/components/routine/RoutineDailyView';
 import { StackedEntriesModal } from '@/components/routine/RoutineEntryHelpers';
 import { RoutineEntryModal } from '@/components/routine/RoutineEntryModal';
 import { RoutineImportExport } from '@/components/routine/RoutineImportExport';
@@ -29,7 +30,7 @@ function goBackOrHome() {
   router.replace('/');
 }
 
-/** Secondary Routine screen: first-visit setup wizard or editable horizontal-scroll grid. */
+/** Secondary Routine screen: first-visit setup wizard, weekly grid, or daily timeline. */
 export function RoutineScreen() {
   const {
     activeSemester,
@@ -55,10 +56,14 @@ export function RoutineScreen() {
   const [draftViewMode, setDraftViewMode] = React.useState<RoutineViewMode>('vertical');
   const [draftShowCourseTitle, setDraftShowCourseTitle] = React.useState(false);
   const [importModalOpen, setImportModalOpen] = React.useState(false);
-  const [landscapeBounds, setLandscapeBounds] = React.useState<{ width: number; height: number } | null>(
-    null
-  );
   const setupSubmitRef = React.useRef<(() => void) | null>(null);
+  const importTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (importTimerRef.current) clearTimeout(importTimerRef.current);
+    };
+  }, []);
   const [entryModal, setEntryModal] = React.useState<{
     open: boolean;
     entry: RoutineEntryWithCourse | null;
@@ -121,38 +126,14 @@ export function RoutineScreen() {
           </Card>
         </ScrollView>
       ) : viewMode === 'horizontal' ? (
-        <View className="flex-1 py-2">
-          <View
-            className="flex-1 items-center justify-center overflow-hidden"
-            onLayout={(event) => {
-              const { width, height } = event.nativeEvent.layout;
-              setLandscapeBounds((prev) =>
-                prev && prev.width === width && prev.height === height ? prev : { width, height }
-              );
-            }}>
-            {landscapeBounds && landscapeBounds.width > 0 && landscapeBounds.height > 0 ? (
-              <View
-                style={{
-                  width: landscapeBounds.height,
-                  height: landscapeBounds.width,
-                  transform: [{ rotate: '90deg' }],
-                }}>
-                <RoutineGrid
-                  slots={slots}
-                  activeDays={activeDays}
-                  entries={entries}
-                  showCourseTitle={showCourseTitle}
-                  fitSize={{ width: landscapeBounds.height, height: landscapeBounds.width }}
-                  onPressEmptyCell={(day, slot) =>
-                    setEntryModal({ open: true, entry: null, day, slot })
-                  }
-                  onPressEntry={(entry) => setEntryModal({ open: true, entry })}
-                  onPressStackedCell={(list) => setStackedEntries(list)}
-                />
-              </View>
-            ) : null}
-          </View>
-        </View>
+        <RoutineDailyView
+          slots={slots}
+          activeDays={activeDays}
+          entries={entries}
+          showCourseTitle={showCourseTitle}
+          onPressEmptyCell={(day, slot) => setEntryModal({ open: true, entry: null, day, slot })}
+          onPressEntry={(entry) => setEntryModal({ open: true, entry })}
+        />
       ) : (
         <View className="flex-1">
           <ScrollView
@@ -220,7 +201,8 @@ export function RoutineScreen() {
                     <RoutineImportExport
                       onImport={() => {
                         setSettingsOpen(false);
-                        setTimeout(() => setImportModalOpen(true), 80);
+                        if (importTimerRef.current) clearTimeout(importTimerRef.current);
+                        importTimerRef.current = setTimeout(() => setImportModalOpen(true), 80);
                       }}
                     />
                   ),
